@@ -4,7 +4,7 @@
 
 | File | What it is |
 |---|---|
-| [ReassignDealsFirstTry.trigger](force-app/main/default/triggers/ReassignDealsFirstTry.trigger) | Priya's first try: an `after update` trigger on User that updates the rep's Opportunities in the same transaction. Deactivating the rep fails with `MIXED_DML_OPERATION`, and the whole save rolls back. (It would also move closed deals, and blank the owner of a rep with no manager.) |
+| [ReassignDealsFirstTry.trigger](force-app/main/default/triggers/ReassignDealsFirstTry.trigger) | Priya's first try: an `after update` trigger on User that updates the rep's Opportunities in the same transaction. Deactivating the rep fails with `MIXED_DML_OPERATION`, and the whole save rolls back. (It would also move closed deals, and give the deals of a rep with no manager a blank owner, which Salesforce rejects.) |
 | [ReassignDealsTrigger.trigger](force-app/main/default/triggers/ReassignDealsTrigger.trigger) | The fix, first half: collects the reps who were just deactivated and have a manager, then hands the work to a Queueable with `System.enqueueJob` |
 | [ReassignDealsJob.cls](force-app/main/default/classes/ReassignDealsJob.cls) | The fix, second half: a Queueable that runs in its own transaction, queries the reps' open deals once, moves them to the manager and inserts one Task per rep, owned by the manager (a Task's `WhoId` can't be a User) |
 | [ReassignDealsTriggerTest.cls](force-app/main/default/classes/ReassignDealsTriggerTest.cls) | Five tests: open deals move and closed ones stay, 201 reps deactivated in one update (two trigger chunks, two jobs), two reps with two managers, a rep with no manager, and an edit that isn't a deactivation. Users are inserted and deactivated inside `System.runAs`, and `Test.stopTest()` runs the queued job |
@@ -29,7 +29,7 @@ sf apex run --file 06-reassign-deals/scripts/make-arjun.apex  # Arjun Mehta made
 sf apex run --file 06-reassign-deals/scripts/reset.apex       # Annual Support, Cloud Migration, POS Upgrade (open) and Old Hardware (Closed Won), all Arjun's
 ```
 
-Run them one at a time, in this order. `make-arjun.apex` changes a User's `IsActive`, so it has to run on its own: with Opportunity DML in the same transaction, it would hit the very Mixed DML error this video is about.
+Run them one at a time, in this order. `make-arjun.apex` changes a User's `IsActive`, so it has to run on its own: with Opportunity DML in the same transaction, it would hit the very Mixed DML error this video is about. If Salesforce refuses to save Arjun, the script prints `Arjun was not saved:` and the reason.
 
 **Arjun needs a free Salesforce licence.** A free Developer Edition org has two: you use one, and Arjun takes the other. If none is free, the script changes nothing and prints `No free Salesforce licence (2 of 2 used), so Arjun was not made.` You can see the count in Setup → Company Information → User Licenses, on the Salesforce row. To free one, deactivate a practice user you don't need any more in Setup → Users (never yourself), or sign up for a new free Developer Edition org. Deactivating Arjun in the demo below gives his licence back.
 
@@ -77,7 +77,7 @@ POS Upgrade | Proposal/Price Quote | owner: Arjun Mehta
 Task with WhoId = a User: FAILED - FIELD_INTEGRITY_EXCEPTION: Name ID: id value of incorrect type: 005... (WhoId)
 ```
 
-The fix's `check.apex` (the Queueable runs a moment after the deactivation is saved; it had finished by the time `check.apex` ran):
+The fix's `check.apex` (the Queueable runs a moment after the deactivation is saved; it had finished by the time `check.apex` ran. If the open deals are still Arjun's, the job hasn't run yet: wait a few seconds and run `check.apex` again):
 
 ```
 Arjun active: false

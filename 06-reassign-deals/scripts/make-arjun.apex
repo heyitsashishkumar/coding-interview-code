@@ -33,10 +33,12 @@ if (needsLicence && !licenceFree) {
     Database.DMLOptions options = new Database.DMLOptions();
     options.EmailHeader.triggerUserEmail = false; // he's made up: no welcome email
     Boolean isNew = arjun.Id == null;
-    if (isNew) {
-        Database.insert(arjun, options);
+    // With DMLOptions, a failed save doesn't throw, so check the result
+    Database.SaveResult result = isNew ? Database.insert(arjun, options) : Database.update(arjun, options);
+    if (result.isSuccess()) {
+        System.debug('Arjun Mehta ' + (isNew ? 'made' : 'switched back on') + ': active Standard User, his manager is you');
     } else {
-        Database.update(arjun, options);
+        Database.Error error = result.getErrors()[0];
+        System.debug('Arjun was not saved: ' + error.getStatusCode() + ': ' + error.getMessage());
     }
-    System.debug('Arjun Mehta ' + (isNew ? 'made' : 'switched back on') + ': active Standard User, his manager is you');
 }
