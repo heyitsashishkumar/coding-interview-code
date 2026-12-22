@@ -9,6 +9,7 @@ The code from the **Freestyle Cyber Hub** coding interview videos, one folder pe
 | 3 | Roll up opportunity amounts to the account | [03-opportunity-amounts](03-opportunity-amounts/) |
 | 4 | Recursion and the 200-record trap (at most one primary contact per account) | [04-primary-contact](04-primary-contact/) |
 | 5 | At most 5 open opportunities per account (counting in bulk) | [05-opportunity-limit](05-opportunity-limit/) |
+| 6 | Mixed DML: move a deactivated user's open deals to their manager | [06-reassign-deals](06-reassign-deals/) |
 
 ## Before you start
 
